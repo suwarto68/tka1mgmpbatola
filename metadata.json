@@ -1,0 +1,6 @@
+{
+  "name": "CBT ANBK Matematika SMP Fase D",
+  "description": "Aplikasi Ujian Online CBT ANBK Matematika SMP Fase D profesional terintegrasi Google Spreadsheet, analisis sekolah, 35 soal TKA kisi-kisi lengkap, dan sistem administrasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
