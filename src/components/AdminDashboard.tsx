@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { UserAccount, ExamSubmission, SchoolAnalysis, AppSettings, ConnectionStatus } from '../types';
+import { UserAccount, ExamSubmission, SchoolAnalysis, AppSettings, ConnectionStatus, Question } from '../types';
 import { SheetsService } from '../services/sheetsService';
 import { GOOGLE_APPS_SCRIPT_CODE, APPS_SCRIPT_INSTRUCTIONS } from '../data/appscriptCode';
 import { EXAM_QUESTIONS } from '../data/questions';
 import { DEFAULT_SCHOOLS } from '../data/mockUsers';
 import { ImportFromSheetModal } from './ImportFromSheetModal';
+import { SvgDiagram } from './SvgDiagram';
 import { 
   Users, 
   FileSpreadsheet, 
@@ -26,6 +27,14 @@ import {
   Building2,
   Award,
   Lock,
+  Unlock,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Filter,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
   Sparkles,
   Link as LinkIcon,
   CheckSquare,
@@ -97,9 +106,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [newGrade, setNewGrade] = useState('IX-A');
   const [newGender, setNewGender] = useState<'L' | 'P'>('L');
 
+  // Bank Soal & Pembahasan Password Protection State
+  const [isQuestionsUnlocked, setIsQuestionsUnlocked] = useState<boolean>(false);
+  const [questionsPasswordInput, setQuestionsPasswordInput] = useState<string>('');
+  const [showQuestionsPassword, setShowQuestionsPassword] = useState<boolean>(false);
+  const [questionsErrorMsg, setQuestionsErrorMsg] = useState<string | null>(null);
+  const [selectedQuestionDetail, setSelectedQuestionDetail] = useState<Question | null>(null);
+  const [bankDomainFilter, setBankDomainFilter] = useState<string>('all');
+  const [bankCognitiveFilter, setBankCognitiveFilter] = useState<string>('all');
+  const [bankSearch, setBankSearch] = useState<string>('');
+
   const showNotice = (msg: string, type: 'success' | 'info' = 'success') => {
     setUserNotice({ message: msg, type });
     setTimeout(() => setUserNotice(null), 3500);
+  };
+
+  // Unlock Bank Soal Handler
+  const handleUnlockBankSoal = (e: React.FormEvent) => {
+    e.preventDefault();
+    setQuestionsErrorMsg(null);
+    const cleaned = questionsPasswordInput.trim();
+    if (
+      cleaned === '[ANBK2026]' ||
+      cleaned === 'ANBK2026' ||
+      cleaned.toLowerCase() === 'anbk2026' ||
+      cleaned.toLowerCase() === '[anbk2026]'
+    ) {
+      setIsQuestionsUnlocked(true);
+      setQuestionsPasswordInput('');
+      setQuestionsErrorMsg(null);
+      showNotice('Akses Bank Soal & Pembahasan berhasil dibuka!', 'success');
+    } else {
+      setQuestionsErrorMsg('Password salah! Silakan masukkan kata sandi rahasia: [ANBK2026]');
+    }
+  };
+
+  const handleLockBankSoal = () => {
+    setIsQuestionsUnlocked(false);
+    setSelectedQuestionDetail(null);
+    setQuestionsPasswordInput('');
+    setQuestionsErrorMsg(null);
+    showNotice('Menu Bank Soal & Pembahasan telah dikunci kembali.', 'info');
   };
 
   // Add Student Handler
@@ -319,8 +366,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               activeTab === 'questions' ? 'bg-[#0B3B60] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <BookOpen className="w-4 h-4 text-rose-400" />
+            {isQuestionsUnlocked ? (
+              <Unlock className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Lock className="w-4 h-4 text-amber-400" />
+            )}
             <span>5. Bank Soal & Pembahasan</span>
+            {!isQuestionsUnlocked && (
+              <span className="text-[10px] bg-amber-500/20 text-amber-300 font-mono px-1.5 py-0.5 rounded ml-1 border border-amber-400/30">
+                🔒
+              </span>
+            )}
           </button>
 
           <button
@@ -804,93 +860,402 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
-        {/* TAB 5: BANK SOAL & PEMBAHASAN (User Query #5) */}
+        {/* TAB 5: BANK SOAL & PEMBAHASAN (User Query #5 - Password Protected [ANBK2026]) */}
         {activeTab === 'questions' && (
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-200">
-              <div>
-                <h3 className="font-bold text-lg text-slate-900 flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-rose-600" />
-                  <span>Struktur Bank Soal & Kisi-Kisi Matematika SMP (35 Butir)</span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Pembahasan soal dilindungi kata sandi rahasia: <strong className="text-amber-800 font-mono">[ANBK2026]</strong>
-                </p>
-              </div>
+          <div className="space-y-4">
+            {!isQuestionsUnlocked ? (
+              /* Security Lock Card */
+              <div className="bg-white p-8 sm:p-12 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center space-y-5">
+                <div className="w-20 h-20 bg-amber-100 text-amber-800 rounded-full flex items-center justify-center shadow-inner border-2 border-amber-200">
+                  <Lock className="w-10 h-10 text-amber-700" />
+                </div>
 
-              <button
-                onClick={onOpenDiscussion}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shadow flex items-center gap-2"
-              >
-                <Lock className="w-4 h-4 text-slate-900" />
-                <span>Buka Pembahasan Soal [ANBK2026]</span>
-              </button>
-            </div>
+                <div className="max-w-lg space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-900 border border-amber-300 rounded-full text-xs font-bold">
+                    <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Akses Menu Terproteksi Sandi</span>
+                  </div>
+                  <h3 className="font-extrabold text-2xl text-slate-900 tracking-tight">
+                    Menu "Bank Soal dan Pembahasan" Terkunci
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Akses terhadap naskah lengkap 35 butir soal, kunci jawaban resmi, dan pembahasan matematis step-by-step dilindungi oleh kata sandi rahasia proktor/guru.
+                  </p>
+                </div>
 
-            {/* Distribution Summary */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-center">
-                <span className="text-[10px] text-blue-700 block font-bold uppercase">Bilangan</span>
-                <strong className="text-blue-950 text-base font-bold">7 Soal (20%)</strong>
-              </div>
-              <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-center">
-                <span className="text-[10px] text-indigo-700 block font-bold uppercase">Aljabar</span>
-                <strong className="text-indigo-950 text-base font-bold">14 Soal (40%)</strong>
-              </div>
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
-                <span className="text-[10px] text-emerald-700 block font-bold uppercase">Geometri & Pengukuran</span>
-                <strong className="text-emerald-950 text-base font-bold">12 Soal (34.3%)</strong>
-              </div>
-              <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-center">
-                <span className="text-[10px] text-purple-700 block font-bold uppercase">Data & Peluang</span>
-                <strong className="text-purple-950 text-base font-bold">2 Soal (5.7%)</strong>
-              </div>
-            </div>
+                <form onSubmit={handleUnlockBankSoal} className="w-full max-w-sm space-y-4 pt-2">
+                  <div className="space-y-1.5 text-left">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Kata Sandi Akses Bank Soal & Pembahasan
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="input-admin-bank-password"
+                        type={showQuestionsPassword ? 'text' : 'password'}
+                        value={questionsPasswordInput}
+                        onChange={(e) => setQuestionsPasswordInput(e.target.value)}
+                        placeholder="••••••••"
+                        autoFocus
+                        className="w-full text-center text-base font-mono font-bold tracking-widest pl-4 pr-11 py-3 bg-slate-50 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-blue-600 focus:outline-none transition-all shadow-inner"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowQuestionsPassword(!showQuestionsPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1.5 rounded-lg transition-colors"
+                        title={showQuestionsPassword ? 'Sembunyikan password' : 'Lihat password'}
+                      >
+                        {showQuestionsPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                      <span>Password tersembunyi</span>
+                      <span className="font-mono text-amber-800 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                        Sandi: [ANBK2026]
+                      </span>
+                    </div>
+                  </div>
 
-            {/* Questions Table Overview */}
-            <div className="overflow-x-auto border border-slate-200 rounded-xl mt-4">
-              <table className="min-w-full text-xs text-left divide-y divide-slate-200">
-                <thead className="bg-slate-100 text-slate-700 font-bold">
-                  <tr>
-                    <th className="px-3 py-2.5">No</th>
-                    <th className="px-3 py-2.5">Elemen / Materi</th>
-                    <th className="px-3 py-2.5">Submateri</th>
-                    <th className="px-3 py-2.5">Tingkat Kognitif</th>
-                    <th className="px-3 py-2.5">Bentuk Soal</th>
-                    <th className="px-3 py-2.5">Kunci Singkat</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
-                  {EXAM_QUESTIONS.map((q) => (
-                    <tr key={q.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 font-bold text-blue-900 font-mono">#{q.id}</td>
-                      <td className="px-3 py-2 font-semibold text-slate-800">{q.domain}</td>
-                      <td className="px-3 py-2 text-slate-600">{q.subDomain}</td>
-                      <td className="px-3 py-2">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          q.cognitiveLevel.includes('1') || q.cognitiveLevel.includes('Pemahaman') || q.cognitiveLevel.includes('Knowing')
-                            ? 'bg-emerald-100 text-emerald-800' 
-                            : q.cognitiveLevel.includes('2') || q.cognitiveLevel.includes('Aplikasi') || q.cognitiveLevel.includes('Applying')
-                            ? 'bg-sky-100 text-sky-800' 
-                            : 'bg-purple-100 text-purple-800'
-                        }`}>
-                          {q.cognitiveLevel}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-slate-600 font-medium">
-                        {q.type === 'single' && 'Pilihan Ganda'}
-                        {q.type === 'multiple' && 'PG Kompleks (MCMA)'}
-                        {q.type === 'true_false' && 'Kategori (B/S)'}
-                        {q.type === 'short_answer' && 'Isian Singkat'}
-                      </td>
-                      <td className="px-3 py-2 font-mono font-bold text-slate-700">
-                        {q.correctAnswerSingle || q.correctAnswerMultiple?.join(',') || (Array.isArray(q.correctShortAnswer) ? q.correctShortAnswer[0] : q.correctShortAnswer) || 'Tabel (B/S)'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  {questionsErrorMsg && (
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                      <span>{questionsErrorMsg}</span>
+                    </div>
+                  )}
+
+                  <button
+                    id="btn-unlock-admin-bank"
+                    type="submit"
+                    className="w-full py-3 px-4 bg-[#0B3B60] hover:bg-[#072740] text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition-all flex items-center justify-center space-x-2"
+                  >
+                    <Unlock className="w-4 h-4 text-amber-400" />
+                    <span>Buka Kunci Bank Soal & Pembahasan</span>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              /* Unlocked Bank Soal & Pembahasan Dashboard */
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5 animate-fadeIn">
+                {/* Header Unlocked Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-md text-[11px] font-bold flex items-center gap-1">
+                        <Unlock className="w-3 h-3 text-emerald-600" />
+                        <span>Akses Terbuka</span>
+                      </span>
+                      <span className="text-xs text-slate-400">•</span>
+                      <span className="text-xs text-slate-600 font-semibold">TKA Matematika SMP (Fase D)</span>
+                    </div>
+                    <h3 className="font-black text-xl text-slate-900 flex items-center gap-2">
+                      <BookOpen className="w-5 h-5 text-rose-600" />
+                      <span>Bank Soal & Pembahasan Lengkap (35 Butir)</span>
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={onOpenDiscussion}
+                      className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3.5 py-2 rounded-xl text-xs shadow flex items-center gap-1.5 transition-colors"
+                    >
+                      <BookOpen className="w-4 h-4 text-slate-950" />
+                      <span>Dialog Mode Pembahasan</span>
+                    </button>
+
+                    <button
+                      onClick={handleLockBankSoal}
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3.5 py-2 rounded-xl text-xs border border-slate-300 flex items-center gap-1.5 transition-colors"
+                      title="Kunci kembali menu ini"
+                    >
+                      <Lock className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Kunci Kembali</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Distribution Summary */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-center">
+                    <span className="text-[10px] text-blue-700 block font-bold uppercase">Bilangan (1-7)</span>
+                    <strong className="text-blue-950 text-base font-bold">7 Soal (20%)</strong>
+                  </div>
+                  <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-center">
+                    <span className="text-[10px] text-indigo-700 block font-bold uppercase">Aljabar (8-21)</span>
+                    <strong className="text-indigo-950 text-base font-bold">14 Soal (40%)</strong>
+                  </div>
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+                    <span className="text-[10px] text-emerald-700 block font-bold uppercase">Geometri (22-33)</span>
+                    <strong className="text-emerald-950 text-base font-bold">12 Soal (34.3%)</strong>
+                  </div>
+                  <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-center">
+                    <span className="text-[10px] text-purple-700 block font-bold uppercase">Data & Peluang (34-35)</span>
+                    <strong className="text-purple-950 text-base font-bold">2 Soal (5.7%)</strong>
+                  </div>
+                </div>
+
+                {/* Filters and Search Bar */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+                    <div className="relative flex-1 min-w-[180px]">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={bankSearch}
+                        onChange={(e) => setBankSearch(e.target.value)}
+                        placeholder="Cari kode, submateri, stimulus..."
+                        className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center space-x-1">
+                      <Filter className="w-3.5 h-3.5 text-slate-500" />
+                      <select
+                        value={bankDomainFilter}
+                        onChange={(e) => setBankDomainFilter(e.target.value)}
+                        className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-medium text-xs text-slate-700"
+                      >
+                        <option value="all">Semua Elemen Materi</option>
+                        <option value="Bilangan">Bilangan</option>
+                        <option value="Aljabar">Aljabar</option>
+                        <option value="Geometri & Pengukuran">Geometri & Pengukuran</option>
+                        <option value="Data & Peluang">Data & Peluang</option>
+                      </select>
+                    </div>
+
+                    <select
+                      value={bankCognitiveFilter}
+                      onChange={(e) => setBankCognitiveFilter(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-medium text-xs text-slate-700"
+                    >
+                      <option value="all">Semua Tingkat Kognitif</option>
+                      <option value="L1">Level 1 (Pemahaman)</option>
+                      <option value="L2">Level 2 (Aplikasi)</option>
+                      <option value="L3">Level 3 (Penalaran)</option>
+                    </select>
+                  </div>
+
+                  <div className="text-slate-500 font-semibold text-[11px]">
+                    Menampilkan {
+                      EXAM_QUESTIONS.filter(q => {
+                        const matchDomain = bankDomainFilter === 'all' || q.domain === bankDomainFilter;
+                        const matchCognitive =
+                          bankCognitiveFilter === 'all' ||
+                          (bankCognitiveFilter === 'L1' && (q.cognitiveLevel.includes('1') || q.cognitiveLevel.includes('Pemahaman'))) ||
+                          (bankCognitiveFilter === 'L2' && (q.cognitiveLevel.includes('2') || q.cognitiveLevel.includes('Aplikasi'))) ||
+                          (bankCognitiveFilter === 'L3' && (q.cognitiveLevel.includes('3') || q.cognitiveLevel.includes('Penalaran')));
+                        const matchSearch =
+                          !bankSearch.trim() ||
+                          q.subDomain.toLowerCase().includes(bankSearch.toLowerCase()) ||
+                          q.code.toLowerCase().includes(bankSearch.toLowerCase()) ||
+                          q.stimulusTitle.toLowerCase().includes(bankSearch.toLowerCase()) ||
+                          String(q.id).includes(bankSearch.trim());
+                        return matchDomain && matchCognitive && matchSearch;
+                      }).length
+                    } dari 35 butir soal
+                  </div>
+                </div>
+
+                {/* Questions Table with Inline Details Expansion */}
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="min-w-full text-xs text-left divide-y divide-slate-200">
+                    <thead className="bg-slate-100 text-slate-700 font-bold">
+                      <tr>
+                        <th className="px-3 py-2.5">No</th>
+                        <th className="px-3 py-2.5">Elemen & Submateri</th>
+                        <th className="px-3 py-2.5">Tingkat Kognitif</th>
+                        <th className="px-3 py-2.5">Bentuk Soal</th>
+                        <th className="px-3 py-2.5">Kunci Jawaban</th>
+                        <th className="px-3 py-2.5 text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 bg-white">
+                      {EXAM_QUESTIONS.filter(q => {
+                        const matchDomain = bankDomainFilter === 'all' || q.domain === bankDomainFilter;
+                        const matchCognitive =
+                          bankCognitiveFilter === 'all' ||
+                          (bankCognitiveFilter === 'L1' && (q.cognitiveLevel.includes('1') || q.cognitiveLevel.includes('Pemahaman'))) ||
+                          (bankCognitiveFilter === 'L2' && (q.cognitiveLevel.includes('2') || q.cognitiveLevel.includes('Aplikasi'))) ||
+                          (bankCognitiveFilter === 'L3' && (q.cognitiveLevel.includes('3') || q.cognitiveLevel.includes('Penalaran')));
+                        const matchSearch =
+                          !bankSearch.trim() ||
+                          q.subDomain.toLowerCase().includes(bankSearch.toLowerCase()) ||
+                          q.code.toLowerCase().includes(bankSearch.toLowerCase()) ||
+                          q.stimulusTitle.toLowerCase().includes(bankSearch.toLowerCase()) ||
+                          String(q.id).includes(bankSearch.trim());
+                        return matchDomain && matchCognitive && matchSearch;
+                      }).map((q) => {
+                        const isExpanded = selectedQuestionDetail?.id === q.id;
+                        return (
+                          <React.Fragment key={q.id}>
+                            <tr className={`hover:bg-slate-50 transition-colors ${isExpanded ? 'bg-blue-50/50' : ''}`}>
+                              <td className="px-3 py-2.5 font-bold text-blue-900 font-mono">
+                                #{q.id}
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <div className="font-semibold text-slate-800">{q.domain}</div>
+                                <div className="text-[11px] text-slate-500">{q.subDomain}</div>
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  q.cognitiveLevel.includes('1') || q.cognitiveLevel.includes('Pemahaman') || q.cognitiveLevel.includes('Knowing')
+                                    ? 'bg-emerald-100 text-emerald-800' 
+                                    : q.cognitiveLevel.includes('2') || q.cognitiveLevel.includes('Aplikasi') || q.cognitiveLevel.includes('Applying')
+                                    ? 'bg-sky-100 text-sky-800' 
+                                    : 'bg-purple-100 text-purple-800'
+                                }`}>
+                                  {q.cognitiveLevel}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2.5 text-slate-600 font-medium">
+                                {q.type === 'single' && 'Pilihan Ganda'}
+                                {q.type === 'multiple' && 'PG Kompleks (MCMA)'}
+                                {q.type === 'true_false' && 'Kategori (B/S)'}
+                                {q.type === 'short_answer' && 'Isian Singkat'}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono font-bold text-blue-900">
+                                {q.correctAnswerSingle || q.correctAnswerMultiple?.join(', ') || (Array.isArray(q.correctShortAnswer) ? q.correctShortAnswer[0] : q.correctShortAnswer) || 'Tabel Benar/Salah'}
+                              </td>
+                              <td className="px-3 py-2.5 text-center">
+                                <button
+                                  onClick={() => setSelectedQuestionDetail(isExpanded ? null : q)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors inline-flex items-center gap-1 ${
+                                    isExpanded 
+                                      ? 'bg-blue-700 text-white' 
+                                      : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
+                                  }`}
+                                >
+                                  <span>{isExpanded ? 'Tutup' : 'Lihat Pembahasan'}</span>
+                                  {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                </button>
+                              </td>
+                            </tr>
+
+                            {/* Detailed Explanation Drawer Row */}
+                            {isExpanded && (
+                              <tr className="bg-slate-50/90 border-b-2 border-blue-200">
+                                <td colSpan={6} className="p-4 sm:p-6 space-y-4">
+                                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                                      <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                                        <BookOpen className="w-4 h-4 text-blue-700" />
+                                        <span>{q.stimulusTitle}</span>
+                                      </h4>
+                                      <span className="text-[11px] text-slate-500 font-mono">Kode: {q.code} • Bobot: {q.points} Poin</span>
+                                    </div>
+
+                                    {/* Stimulus Text */}
+                                    <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 p-3 rounded-lg border border-slate-200">
+                                      {q.stimulusText}
+                                    </div>
+
+                                    {/* Diagram SVG if available */}
+                                    {q.stimulusSvgType && (
+                                      <div className="my-2">
+                                        <SvgDiagram type={q.stimulusSvgType} />
+                                      </div>
+                                    )}
+
+                                    {/* Table Data if available */}
+                                    {q.tableData && (
+                                      <div className="my-2 overflow-x-auto">
+                                        <table className="min-w-full text-xs border border-slate-300">
+                                          <thead className="bg-slate-100">
+                                            <tr>
+                                              {q.tableData.headers.map((h, i) => (
+                                                <th key={i} className="px-2.5 py-1.5 border border-slate-300 text-left font-bold">{h}</th>
+                                              ))}
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {q.tableData.rows.map((row, rIdx) => (
+                                              <tr key={rIdx} className={rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
+                                                {row.map((cell, cIdx) => (
+                                                  <td key={cIdx} className="px-2.5 py-1 border border-slate-300">{cell}</td>
+                                                ))}
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    )}
+
+                                    {/* Question Prompt */}
+                                    <div className="font-bold text-xs text-slate-900 pt-1">
+                                      {q.questionPrompt}
+                                    </div>
+
+                                    {/* Options / Statements */}
+                                    {q.options && (
+                                      <div className="space-y-1.5 pt-1">
+                                        {q.options.map((opt) => {
+                                          const isOptionCorrect = 
+                                            q.correctAnswerSingle === opt.key || 
+                                            q.correctAnswerMultiple?.includes(opt.key);
+                                          return (
+                                            <div 
+                                              key={opt.key} 
+                                              className={`p-2 rounded-lg text-xs flex items-center justify-between border ${
+                                                isOptionCorrect 
+                                                  ? 'bg-emerald-50 text-emerald-900 border-emerald-300 font-semibold' 
+                                                  : 'bg-white text-slate-700 border-slate-200'
+                                              }`}
+                                            >
+                                              <div className="flex items-center space-x-2">
+                                                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                                                  isOptionCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                                                }`}>
+                                                  {opt.key}
+                                                </span>
+                                                <span>{opt.text}</span>
+                                              </div>
+                                              {isOptionCorrect && (
+                                                <span className="text-[10px] px-1.5 py-0.5 bg-emerald-200 text-emerald-800 rounded font-bold">
+                                                  Kunci Benar
+                                                </span>
+                                              )}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+
+                                    {/* True/False Statements Table */}
+                                    {q.trueFalseStatements && (
+                                      <div className="space-y-1.5 pt-1">
+                                        {q.trueFalseStatements.map((st, sIdx) => (
+                                          <div key={st.id || sIdx} className="p-2 bg-white border border-slate-200 rounded-lg text-xs flex items-center justify-between">
+                                            <span className="text-slate-800">{st.statement}</span>
+                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                              st.correctValue ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                                            }`}>
+                                              Kunci: {st.correctValue ? 'BENAR' : 'SALAH'}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    {/* Mathematical Step-by-Step Explanation Box */}
+                                    <div className="mt-3 p-3.5 bg-amber-50/80 border border-amber-300 rounded-xl space-y-1.5">
+                                      <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                                        <Award className="w-4 h-4 text-amber-700" />
+                                        <span>Pembahasan Matematis & Kunci Jawaban Lengkap:</span>
+                                      </div>
+                                      <pre className="text-xs text-slate-800 font-sans whitespace-pre-wrap leading-relaxed">
+                                        {q.explanation}
+                                      </pre>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
