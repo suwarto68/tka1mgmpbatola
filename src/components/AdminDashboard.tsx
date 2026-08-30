@@ -137,7 +137,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setQuestionsErrorMsg(null);
       showNotice('Akses Bank Soal & Pembahasan berhasil dibuka!', 'success');
     } else {
-      setQuestionsErrorMsg('Password salah! Silakan masukkan kata sandi rahasia: [ANBK2026]');
+      setQuestionsErrorMsg('Password salah! Silakan periksa kembali kata sandi yang Anda masukkan.');
     }
   };
 
@@ -908,10 +908,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </button>
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                      <span>Password tersembunyi</span>
-                      <span className="font-mono text-amber-800 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                        Sandi: [ANBK2026]
-                      </span>
+                      <span>Password terenkripsi & tersembunyi</span>
+                      <span className="text-slate-400 font-medium">Otorisasi Guru/Proktor</span>
                     </div>
                   </div>
 
